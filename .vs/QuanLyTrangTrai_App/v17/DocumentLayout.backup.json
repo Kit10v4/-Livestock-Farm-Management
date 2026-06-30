@@ -1,0 +1,121 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\QuanLyTrangTrai.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:QuanLyTrangTrai.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Forms\\FrmMain.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Forms\\FrmMain.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Data\\ActivityLogger.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Data\\ActivityLogger.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Data\\DBHelper.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Data\\DBHelper.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\README.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:README.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 3,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "FrmMain.cs",
+              "DocumentMoniker": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Forms\\FrmMain.cs",
+              "RelativeDocumentMoniker": "Forms\\FrmMain.cs",
+              "ToolTip": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Forms\\FrmMain.cs",
+              "RelativeToolTip": "Forms\\FrmMain.cs",
+              "ViewState": "AgIAAHwAAAAA+f///z8lwIcAAAAOAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-06-23T03:23:53.136Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Program.cs",
+              "DocumentMoniker": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-06-23T03:23:30.132Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ActivityLogger.cs",
+              "DocumentMoniker": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Data\\ActivityLogger.cs",
+              "RelativeDocumentMoniker": "Data\\ActivityLogger.cs",
+              "ToolTip": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Data\\ActivityLogger.cs",
+              "RelativeToolTip": "Data\\ActivityLogger.cs",
+              "ViewState": "AgIAAA0AAACQZmZmZiYgwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-06-23T03:22:39.688Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "QuanLyTrangTrai.csproj",
+              "DocumentMoniker": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\QuanLyTrangTrai.csproj",
+              "RelativeDocumentMoniker": "QuanLyTrangTrai.csproj",
+              "ToolTip": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\QuanLyTrangTrai.csproj",
+              "RelativeToolTip": "QuanLyTrangTrai.csproj",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2026-06-15T11:59:07.634Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "DBHelper.cs",
+              "DocumentMoniker": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Data\\DBHelper.cs",
+              "RelativeDocumentMoniker": "Data\\DBHelper.cs",
+              "ToolTip": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\Data\\DBHelper.cs",
+              "RelativeToolTip": "Data\\DBHelper.cs",
+              "ViewState": "AgIAACQAAAAAZWZmZmb0vxMAAABkAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-06-15T10:49:11.482Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "README.md",
+              "DocumentMoniker": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\README.md",
+              "RelativeDocumentMoniker": "README.md",
+              "ToolTip": "D:\\Download\\Tai lieu\\HQTCSDL\\QuanLyTrangTrai_App\\QuanLyTrangTrai_App\\README.md",
+              "RelativeToolTip": "README.md",
+              "ViewState": "AgIAADwAAAAAAAAAAAAAADUAAABQAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2026-06-15T10:08:37.373Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
