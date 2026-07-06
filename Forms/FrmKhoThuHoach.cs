@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using QuanLyTrangTrai.Data;
@@ -27,7 +29,8 @@ namespace QuanLyTrangTrai.Forms
             grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
             grid.EnableHeadersVisualStyles = false;
 
-            Action load = () => {
+            Action load = () =>
+            {
                 grid.DataSource = DBHelper.ExecuteQuery("SELECT * FROM vw_TonKhoVatTu");
                 // Tô màu dòng sắp hết
                 foreach (DataGridViewRow row in grid.Rows)
@@ -44,40 +47,154 @@ namespace QuanLyTrangTrai.Forms
 
     // ============================================================
     // FORM TỒN KHO SẢN PHẨM (chỉ xem - View vw_TonKhoSanPham)
+    //  - DEMO DIRTY READ: lưới đọc ở mức READ UNCOMMITTED nên thấy được dữ liệu
+    //    chưa commit của giao tác khác (đơn hàng đang giữ 15s).
+    //  - DEMO NON-REPEATABLE READ: nút "Đọc lặp lại" đọc tồn 1 sản phẩm 2 lần
+    //    cách nhau 15s trong CÙNG một giao tác; nếu giữa 2 lần có giao tác khác
+    //    commit thay đổi (vd Ghi nhận thu hoạch) thì 2 lần đọc khác nhau.
     // ============================================================
     public class FrmTonKhoSanPham : Form
     {
+        private DataGridView grid;
+        private ComboBox cboSP;
+        private TextBox txtLog;
+        private Button btnRefresh, btnDocLap;
+
         public FrmTonKhoSanPham()
         {
+            BuildUI();
+            LoadCombo();
+            LoadGrid();
+        }
+
+        private void BuildUI()
+        {
             this.Text = "Tồn kho sản phẩm";
-            this.Size = new Size(700, 500);
+            this.Size = new Size(720, 720);
             this.BackColor = Color.White;
 
             var lbl = new Label { Text = "TỒN KHO SẢN PHẨM", Font = new Font("Segoe UI", 13, FontStyle.Bold), ForeColor = Color.FromArgb(31, 92, 153), Location = new Point(20, 15), AutoSize = true };
-            var btnRefresh = new Button { Text = "Làm mới", Location = new Point(560, 15), Size = new Size(100, 30), FlatStyle = FlatStyle.Flat };
+            btnRefresh = new Button { Text = "Làm mới", Location = new Point(580, 15), Size = new Size(100, 30), FlatStyle = FlatStyle.Flat };
+            btnRefresh.Click += (s, e) => LoadGrid();
 
-            var grid = new DataGridView { Location = new Point(20, 55), Size = new Size(640, 400), ReadOnly = true, AllowUserToAddRows = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, BackgroundColor = Color.White, Font = new Font("Segoe UI", 9) };
+            grid = new DataGridView { Location = new Point(20, 55), Size = new Size(660, 320), ReadOnly = true, AllowUserToAddRows = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, BackgroundColor = Color.White, Font = new Font("Segoe UI", 9) };
             grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(31, 92, 153);
             grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
             grid.EnableHeadersVisualStyles = false;
 
-            Action load = () => grid.DataSource = DBHelper.ExecuteQuery("SELECT * FROM vw_TonKhoSanPham");
-            btnRefresh.Click += (s, e) => load();
-            this.Controls.AddRange(new Control[] { lbl, btnRefresh, grid });
-            load();
+            var grp = new GroupBox
+            {
+
+                Location = new Point(20, 385),
+                Size = new Size(660, 70),
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                ForeColor = Color.FromArgb(31, 92, 153)
+            };
+            grp.Controls.Add(new Label { Text = "Sản phẩm:", Location = new Point(12, 30), AutoSize = true, Font = new Font("Segoe UI", 9) });
+            cboSP = new ComboBox { Location = new Point(85, 27), Size = new Size(300, 25), DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9) };
+            grp.Controls.Add(cboSP);
+            btnDocLap = new Button { Text = "Đọc lặp lại (15s)", Location = new Point(400, 25), Size = new Size(240, 30), BackColor = Color.FromArgb(41, 128, 185), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+            btnDocLap.Click += BtnDocLap_Click;
+            grp.Controls.Add(btnDocLap);
+
+            txtLog = new TextBox
+            {
+                Location = new Point(20, 465),
+                Size = new Size(660, 200),
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.FromArgb(220, 220, 220),
+                Font = new Font("Consolas", 9),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
+            };
+
+            this.Controls.AddRange(new Control[] { lbl, btnRefresh, grid, grp, txtLog });
+        }
+
+        private void LoadCombo()
+        {
+            var dt = DBHelper.ExecuteQuery("SELECT MaSP, TenSP FROM SanPham ORDER BY MaSP");
+            cboSP.DataSource = dt;
+            cboSP.DisplayMember = "TenSP";
+            cboSP.ValueMember = "MaSP";
+        }
+
+        // Lưới đọc ở READ UNCOMMITTED để phục vụ demo Dirty Read.
+        private void LoadGrid() => grid.DataSource = DBHelper.ExecuteQuery(
+            "SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; SELECT * FROM vw_TonKhoSanPham;");
+
+        // DEMO NON-REPEATABLE READ: đọc tồn 2 lần cách 15s trong cùng 1 giao tác (READ COMMITTED).
+        private async void BtnDocLap_Click(object sender, EventArgs e)
+        {
+            if (cboSP.SelectedValue == null) { MessageBox.Show("Chọn một sản phẩm!"); return; }
+            int ma = Convert.ToInt32(cboSP.SelectedValue);
+            string ten = cboSP.Text;
+
+            AppendLog("── Đọc lặp lại (Non-repeatable Read) ──");
+            try
+            {
+                using (var conn = DBHelper.GetConnection())
+                using (var tr = conn.BeginTransaction(IsolationLevel.ReadCommitted))
+                {
+                    double r1 = ReadTon(conn, tr, ma);
+                    AppendLog($"Đọc lần 1: tồn '{ten}' = {r1}");
+                    AppendLog($"Giữ 15s — HÃY dùng 'Ghi nhận thu hoạch' để commit thay đổi tồn '{ten}' lúc này.");
+
+                    await Task.Delay(15000);
+
+                    double r2 = ReadTon(conn, tr, ma);
+                    tr.Commit();
+                    AppendLog($"Đọc lần 2: tồn '{ten}' = {r2}");
+                    AppendLog(r1 == r2
+                        ? "2 lần đọc GIỐNG nhau (không có ai thay đổi & commit)."
+                        : $">>> NON-REPEATABLE READ: 2 lần đọc KHÁC nhau ({r1} ≠ {r2}).");
+                }
+                LoadGrid();
+            }
+            catch (Exception ex) { AppendLog("Lỗi: " + ex.Message); }
+        }
+
+        private static double ReadTon(SqlConnection conn, SqlTransaction tr, int maSP)
+        {
+            using (var cmd = new SqlCommand("SELECT SoLuongTon FROM SanPham WHERE MaSP=@m", conn, tr))
+            {
+                cmd.Parameters.AddWithValue("@m", maSP);
+                return Convert.ToDouble(cmd.ExecuteScalar());
+            }
+        }
+
+        private void AppendLog(string msg)
+        {
+            string line = $"[{DateTime.Now:HH:mm:ss.fff}] {msg}";
+            if (txtLog.InvokeRequired)
+                txtLog.BeginInvoke(new Action(() => txtLog.AppendText(line + Environment.NewLine)));
+            else
+                txtLog.AppendText(line + Environment.NewLine);
         }
     }
 
     // ============================================================
-    // FORM NHẬP KHO — dùng SP sp_NhapKho (truyền XML nhiều mặt hàng)
+    // FORM NHẬP KHO
+    //  - DEMO LOST UPDATE: khi bấm "Lưu phiếu nhập", hệ thống ĐỌC tồn kho hiện
+    //    tại -> chờ 15 giây -> GHI ĐÈ tồn = (giá trị đã đọc) + số lượng nhập.
+    //    Trong 15 giây đó, nếu bạn tạo & lưu thêm phiếu khác trên CÙNG vật tư,
+    //    cả hai phiếu cùng đọc tồn cũ rồi ghi đè nhau -> một lần nhập BỊ MẤT.
+    //  - UI không bị treo trong lúc chờ (dùng await Task.Delay) nên bạn vẫn thao
+    //    tác được để tự tạo xung đột.
     // ============================================================
     public class FrmNhapKho : Form
     {
+        private const int DELAY_MS = 15000;   // thời gian chờ ~15s trước khi ghi
+
         private ComboBox cboNCC, cboVatTu;
         private NumericUpDown numSoLuong, numDonGia;
         private DataGridView gridGioHang;
         private Button btnThemDong, btnXoaDong, btnLuuPhieu;
         private DataTable dtGioHang;
+        private TextBox txtLog;
+        private int _phieuCounter;
 
         public FrmNhapKho()
         {
@@ -88,7 +205,7 @@ namespace QuanLyTrangTrai.Forms
         private void BuildUI()
         {
             this.Text = "Nhập kho vật tư";
-            this.Size = new Size(900, 600);
+            this.Size = new Size(900, 790);
             this.BackColor = Color.White;
 
             var lbl = new Label { Text = "PHIẾU NHẬP KHO", Font = new Font("Segoe UI", 13, FontStyle.Bold), ForeColor = Color.FromArgb(31, 92, 153), Location = new Point(20, 15), AutoSize = true };
@@ -135,7 +252,29 @@ namespace QuanLyTrangTrai.Forms
             btnLuuPhieu = new Button { Text = "LƯU PHIẾU NHẬP", Location = new Point(680, 495), Size = new Size(190, 40), BackColor = Color.FromArgb(30, 132, 73), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
             btnLuuPhieu.Click += BtnLuuPhieu_Click;
 
-            this.Controls.AddRange(new Control[] { btnXoaDong, btnLuuPhieu });
+            var note = new Label
+            {
+
+                Location = new Point(20, 545),
+                Size = new Size(850, 40),
+                ForeColor = Color.FromArgb(150, 60, 0),
+                Font = new Font("Segoe UI", 8, FontStyle.Italic)
+            };
+
+            txtLog = new TextBox
+            {
+                Location = new Point(20, 590),
+                Size = new Size(850, 155),
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.FromArgb(220, 220, 220),
+                Font = new Font("Consolas", 9),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
+            };
+
+            this.Controls.AddRange(new Control[] { btnXoaDong, btnLuuPhieu, note, txtLog });
         }
 
         private void LoadCombo()
@@ -157,27 +296,66 @@ namespace QuanLyTrangTrai.Forms
                 numDonGia.Value);
         }
 
-        private void BtnLuuPhieu_Click(object sender, EventArgs e)
+        // DEMO LOST UPDATE: ĐỌC tồn -> chờ 15s -> GHI ĐÈ tồn = (đã đọc) + số lượng nhập.
+        // Ghi kiểu tuyệt đối (SET) dựa trên giá trị đã đọc trước khi chờ, nên nếu có
+        // phiếu khác xen vào trong 15s thì một lần cập nhật sẽ bị mất.
+        private async void BtnLuuPhieu_Click(object sender, EventArgs e)
         {
             if (dtGioHang.Rows.Count == 0) { MessageBox.Show("Chưa có mặt hàng nào trong phiếu!"); return; }
 
-            // Tạo XML từ giỏ hàng
-            var sb = new StringBuilder("<Hang>");
+            int id = ++_phieuCounter;
+
+            // Chụp lại các mặt hàng của phiếu này, rồi XÓA giỏ để bạn nhập phiếu MỚI ngay trong lúc chờ.
+            var items = new List<(int Ma, string Ten, double SoLuong, double TonDaDoc)>();
             foreach (DataRow r in dtGioHang.Rows)
-                sb.Append($"<Item MaVatTu=\"{r["MaVatTu"]}\" SoLuong=\"{r["SoLuong"]}\" DonGia=\"{r["DonGia"]}\"/>");
-            sb.Append("</Hang>");
+                items.Add((Convert.ToInt32(r["MaVatTu"]), r["TenVatTu"].ToString(), Convert.ToDouble(r["SoLuong"]), 0));
+            dtGioHang.Rows.Clear();
 
             try
             {
-                DBHelper.ExecuteStoredProcedure("sp_NhapKho",
-                    new SqlParameter("@MaNCC", cboNCC.SelectedValue),
-                    new SqlParameter("@MaNV", Models.Session.MaTaiKhoan == 0 ? (object)DBNull.Value : 1), // NV lập phiếu (đơn giản hóa)
-                    new SqlParameter("@DanhSachHang", sb.ToString()));
+                // BƯỚC 1: ĐỌC tồn kho hiện tại và giữ trong bộ nhớ
+                for (int i = 0; i < items.Count; i++)
+                {
+                    double cur = ReadTon(items[i].Ma);
+                    items[i] = (items[i].Ma, items[i].Ten, items[i].SoLuong, cur);
+                    AppendLog($"Phiếu #{id}: ĐỌC tồn '{items[i].Ten}' = {cur}");
+                }
+
+                AppendLog($"Phiếu #{id}: đang lưu... chờ {DELAY_MS / 1000}s. (Hãy tạo & lưu thêm phiếu khác lúc này để tạo xung đột.)");
+
+                // BƯỚC 2: chờ ~15s. Dùng await nên UI KHÔNG treo -> bạn vẫn lưu phiếu khác được.
+                await Task.Delay(DELAY_MS);
+
+                // BƯỚC 3: GHI ĐÈ tồn = giá trị đã đọc + số lượng nhập  (đây là chỗ có thể MẤT CẬP NHẬT)
+                foreach (var it in items)
+                {
+                    double moi = it.TonDaDoc + it.SoLuong;
+                    WriteTon(it.Ma, moi);
+                    AppendLog($"Phiếu #{id}: GHI tồn '{it.Ten}' = {moi}  (đọc {it.TonDaDoc} + nhập {it.SoLuong})");
+                }
+
                 ActivityLogger.Log("Lưu phiếu", "Nhập kho");
-                MessageBox.Show("Lưu phiếu nhập thành công! Tồn kho đã được cập nhật.");
-                dtGioHang.Rows.Clear();
+                AppendLog($"Phiếu #{id}: ✔ đã lưu xong. (Xem 'Tồn kho vật tư' để đối chiếu.)");
             }
-            catch (SqlException ex) { MessageBox.Show("Lỗi: " + ex.Message); }
+            catch (Exception ex) { AppendLog($"Phiếu #{id}: LỖI - {ex.Message}"); }
+        }
+
+        private static double ReadTon(int maVatTu)
+            => Convert.ToDouble(DBHelper.ExecuteScalar(
+                "SELECT SoLuongTon FROM VatTu WHERE MaVatTu=@m", new SqlParameter("@m", maVatTu)));
+
+        private static void WriteTon(int maVatTu, double giaTri)
+            => DBHelper.ExecuteNonQuery(
+                "UPDATE VatTu SET SoLuongTon=@v WHERE MaVatTu=@m",
+                new SqlParameter("@v", giaTri), new SqlParameter("@m", maVatTu));
+
+        private void AppendLog(string msg)
+        {
+            string line = $"[{DateTime.Now:HH:mm:ss.fff}] {msg}";
+            if (txtLog.InvokeRequired)
+                txtLog.BeginInvoke(new Action(() => txtLog.AppendText(line + Environment.NewLine)));
+            else
+                txtLog.AppendText(line + Environment.NewLine);
         }
     }
 

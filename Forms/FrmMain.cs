@@ -192,13 +192,15 @@ namespace QuanLyTrangTrai.Forms
             }
         }
 
-        /// <summary>Mở một form con dạng MDI-like trong panel nội dung.</summary>
+        /// <summary>
+        /// Mở form con dạng MODELESS (không chặn) để có thể mở NHIỀU form cùng lúc
+        /// trong 1 app — cần thiết cho các demo tương tranh (2 giao tác song song).
+        /// </summary>
         private void OpenForm(Form form)
         {
             form.StartPosition = FormStartPosition.CenterScreen;
-            form.ShowDialog();
-            // Sau khi đóng form con, cập nhật lại nhật ký cho Admin.
-            LoadNhatKy();
+            form.FormClosed += (s, e) => LoadNhatKy();   // cập nhật nhật ký khi đóng
+            form.Show();
         }
 
         private void DangXuat()

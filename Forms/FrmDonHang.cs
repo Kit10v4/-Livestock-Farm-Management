@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using QuanLyTrangTrai.Data;
@@ -21,6 +23,9 @@ namespace QuanLyTrangTrai.Forms
         private Button btnThemDong, btnXoaDong, btnTaoDon, btnHuyDon, btnLamMoi;
         private DataTable dtGioHang;
         private Label lblTongTien;
+        private TextBox txtLog;
+
+        private const int DELAY_MS = 15000;   // giữ giao tác ~15s để demo Dirty Read
 
         public FrmDonHang()
         {
@@ -32,7 +37,7 @@ namespace QuanLyTrangTrai.Forms
         private void BuildUI()
         {
             this.Text = "Quản lý đơn hàng";
-            this.Size = new Size(1000, 720);
+            this.Size = new Size(1000, 900);
             this.BackColor = Color.White;
 
             var lbl = new Label { Text = "TẠO ĐƠN HÀNG", Font = new Font("Segoe UI", 13, FontStyle.Bold), ForeColor = Color.FromArgb(31, 92, 153), Location = new Point(20, 15), AutoSize = true };
@@ -100,6 +105,30 @@ namespace QuanLyTrangTrai.Forms
             btnLamMoi.Click += (s, e) => LoadDonHang();
 
             this.Controls.AddRange(new Control[] { lbl2, gridDonHang, btnHuyDon, btnLamMoi });
+
+            var note = new Label
+            {
+
+                Location = new Point(20, 665),
+                Size = new Size(950, 40),
+                ForeColor = Color.FromArgb(150, 60, 0),
+                Font = new Font("Segoe UI", 8, FontStyle.Italic)
+            };
+
+            txtLog = new TextBox
+            {
+                Location = new Point(20, 710),
+                Size = new Size(950, 140),
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                BackColor = Color.FromArgb(30, 30, 30),
+                ForeColor = Color.FromArgb(220, 220, 220),
+                Font = new Font("Consolas", 9),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
+            };
+
+            this.Controls.AddRange(new Control[] { note, txtLog });
         }
 
         private void StyleGrid(DataGridView g)
@@ -142,33 +171,65 @@ namespace QuanLyTrangTrai.Forms
             lblTongTien.Text = $"Tổng tiền: {tong:N0} đ";
         }
 
-        private void BtnTaoDon_Click(object sender, EventArgs e)
+        // DEMO DIRTY READ + DEADLOCK.
+        //  - Với MỖI sản phẩm trong đơn: KHÓA (trừ tồn, chưa commit) rồi GIỮ 15s trước
+        //    khi sang sản phẩm kế tiếp. Cuối cùng ROLLBACK -> tồn trở lại giá trị cũ.
+        //  - Dirty Read: trong lúc giữ khóa, form 'Tồn kho sản phẩm' (READ UNCOMMITTED)
+        //    đọc thấy tồn đã bị trừ = dữ liệu rác.
+        //  - Deadlock: mở 2 form Tạo đơn, mỗi đơn 2 sản phẩm theo THỨ TỰ NGƯỢC nhau
+        //    (đơn 1: A rồi B; đơn 2: B rồi A), bấm lần lượt trong 15s -> hai đơn khóa
+        //    chéo -> SQL Server phát hiện deadlock, rollback 1 giao tác 'nạn nhân' (1205).
+        private async void BtnTaoDon_Click(object sender, EventArgs e)
         {
             if (cboKhachHang.SelectedValue == null) { MessageBox.Show("Chọn khách hàng!"); return; }
             if (dtGioHang.Rows.Count == 0) { MessageBox.Show("Chưa có sản phẩm nào trong đơn!"); return; }
 
-            var sb = new StringBuilder("<SanPham>");
+            // Chụp danh sách sản phẩm rồi xóa giỏ
+            var items = new List<(int Ma, string Ten, double SoLuong)>();
             foreach (DataRow r in dtGioHang.Rows)
-                sb.Append($"<Item MaSP=\"{r["MaSP"]}\" SoLuong=\"{r["SoLuong"]}\" DonGia=\"{r["DonGia"]}\"/>");
-            sb.Append("</SanPham>");
+                items.Add((Convert.ToInt32(r["MaSP"]), r["TenSP"].ToString(), Convert.ToDouble(r["SoLuong"])));
+            dtGioHang.Rows.Clear();
 
+            AppendLog("── TẠO ĐƠN (demo Dirty Read / Deadlock) ──");
             try
             {
-                DBHelper.ExecuteStoredProcedure("sp_TaoDonHang",
-                    new SqlParameter("@MaKH", cboKhachHang.SelectedValue),
-                    new SqlParameter("@DanhSachSP", sb.ToString()));
-                ActivityLogger.Log("Tạo", "Đơn hàng");
-                MessageBox.Show("Tạo đơn hàng thành công! Tồn kho đã được trừ.");
-                dtGioHang.Rows.Clear();
-                LoadDonHang();
-                LoadCombo(); // cập nhật lại tồn kho
+                using (var conn = DBHelper.GetConnection())
+                using (var tr = conn.BeginTransaction())
+                {
+                    // Khóa lần lượt TỪNG sản phẩm, GIỮ 15s giữa mỗi lần khóa.
+                    foreach (var it in items)
+                    {
+                        AppendLog($"Xin khóa & trừ tồn '{it.Ten}'...");
+                        using (var cmd = new SqlCommand(
+                            "UPDATE SanPham SET SoLuongTon = SoLuongTon - @sl WHERE MaSP=@m", conn, tr))
+                        {
+                            cmd.Parameters.AddWithValue("@sl", it.SoLuong);
+                            cmd.Parameters.AddWithValue("@m", it.Ma);
+                            cmd.ExecuteNonQuery();   // <- có thể DEADLOCK ở đây nếu sản phẩm đang bị đơn khác giữ
+                        }
+                        AppendLog($"✔ Đã KHÓA '{it.Ten}' (trừ {it.SoLuong}, chưa commit). Giữ {DELAY_MS / 1000}s — mở đơn/form khác lúc này.");
+                        await Task.Delay(DELAY_MS);
+                    }
+
+                    // ROLLBACK -> tồn kho trở về giá trị cũ
+                    tr.Rollback();
+                    AppendLog("ROLLBACK — tồn kho đã trở về giá trị cũ. (Số đọc lúc giữ khóa là RÁC = Dirty Read.)");
+                }
             }
-            catch (SqlException ex)
+            catch (SqlException ex) when (ex.Number == 1205)
             {
-                // Trigger TR04 THROW nếu không đủ tồn → toàn bộ rollback
-                MessageBox.Show("Không thể tạo đơn:\n" + ex.Message, "Lỗi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AppendLog("✖ Đơn này BỊ CHỌN LÀM NẠN NHÂN deadlock (lỗi 1205) → SQL Server đã tự rollback.");
             }
+            catch (Exception ex) { AppendLog("Lỗi: " + ex.Message); }
+        }
+
+        private void AppendLog(string msg)
+        {
+            string line = $"[{DateTime.Now:HH:mm:ss.fff}] {msg}";
+            if (txtLog.InvokeRequired)
+                txtLog.BeginInvoke(new Action(() => txtLog.AppendText(line + Environment.NewLine)));
+            else
+                txtLog.AppendText(line + Environment.NewLine);
         }
 
         private void LoadDonHang()

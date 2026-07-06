@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("QuanLyTrangTrai")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+94987763de17360262e7bb13a659c1bbe47cc762")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+145dd3814696f374b92db12ada8e8d2ef9a6108a")]
 [assembly: System.Reflection.AssemblyProductAttribute("QuanLyTrangTrai")]
 [assembly: System.Reflection.AssemblyTitleAttribute("QuanLyTrangTrai")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
